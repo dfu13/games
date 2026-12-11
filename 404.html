@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Not Found — Games</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Newsreader:opsz,wght@6..72,600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('games-theme');
+          if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="index-page">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a href="/" class="brand-link" aria-label="Games home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 18 18" width="15" height="15" fill="currentColor">
+                <rect x="2" y="2" width="6" height="6" rx="1.4" />
+                <rect x="10" y="2" width="6" height="6" rx="1.4" opacity="0.45" />
+                <rect x="2" y="10" width="6" height="6" rx="1.4" opacity="0.72" />
+                <rect x="10" y="10" width="6" height="6" rx="1.4" />
+              </svg>
+            </span>
+            <span class="brand-name">Games</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="index-viewport">
+        <article class="index-paper notfound-paper">
+          <div class="notfound-code">404</div>
+          <h1>Game not found</h1>
+          <p>The page you’re looking for doesn’t exist yet. Head back to the index to see all available games.</p>
+          <a href="/" class="btn-primary">Back to Games</a>
+        </article>
+      </main>
+    </div>
+
+    <script type="module" src="/src/notfound.ts"></script>
+  </body>
+</html>
