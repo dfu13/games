@@ -3,15 +3,10 @@ import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 const GAME_SLUGS = [
-  'wordle',
   'gradie',
   'sumi',
   'addie',
-  'plink',
-  'divvy',
   'scoot',
-  'blip',
-  'dayzie',
   'bitty',
   'pips',
 ] as const;

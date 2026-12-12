@@ -9,7 +9,7 @@ import {
   type GameMode,
   type GameStatus,
 } from '../../shared/storage';
-import { ANSWERS, VALID_GUESSES } from '../wordle/words';
+import { ANSWERS, VALID_GUESSES } from './words';
 
 const GAME_ID = 'scoot';
 const MAX_GUESSES = 6;
