@@ -38,7 +38,7 @@
 
 .index-paper {
   width: 100%;
-  max-width: 860px;
+  max-width: 960px;
   background: var(--bg-paper);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
