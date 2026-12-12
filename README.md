@@ -12,7 +12,7 @@ Every puzzle is deterministic once-per-day from just its answer (with an answer 
 - `/addie` — 7-character arithmetic equations (3,378 equations)
 - `/scoot` — Alphabetical distance & direction word triangulation (2,244 words)
 - `/bitty` — 4×3 binary switch matrix with row/column match counts (4,096 grids)
-- `/pips` — 3-card poker showdown deduction with rank/suit counts, category match, and win/lose/tie (4,960 hands)
+- `/pands` — 3-card poker showdown deduction with rank/suit counts, category match, and win/lose/tie (4,960 hands)
 
 ## Development
 

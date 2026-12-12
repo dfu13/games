@@ -202,7 +202,7 @@ const BITTY_SVG = `
 </svg>
 `;
 
-const PIPS_SVG = `
+const PANDS_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(22, 16)">
     <rect x="0" y="4" width="40" height="56" rx="5" fill="var(--bg-paper)" stroke="var(--border-strong)" stroke-width="1.3" />
@@ -286,15 +286,15 @@ export const GAMES_CATALOG: GameEntry[] = [
     getStatus: () => readLiveDailyStatus('bitty', 6),
   },
   {
-    id: 'pips',
-    title: 'Pips',
-    path: '/pips/',
+    id: 'pands',
+    title: 'Pands',
+    path: '/pands/',
     category: 'logic',
     categoryLabel: 'Cards',
     description:
       'Play a 3-card poker showdown against the hidden hand using rank/suit counts, category match, and win/lose/tie clues.',
     meta: ['4,960 hands', '7–A Deck', 'Poker Showdown'],
-    thumbnailSvg: PIPS_SVG,
-    getStatus: () => readLiveDailyStatus('pips', 6),
+    thumbnailSvg: PANDS_SVG,
+    getStatus: () => readLiveDailyStatus('pands', 6),
   },
 ];

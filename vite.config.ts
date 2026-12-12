@@ -8,7 +8,7 @@ const GAME_SLUGS = [
   'addie',
   'scoot',
   'bitty',
-  'pips',
+  'pands',
 ] as const;
 
 /**

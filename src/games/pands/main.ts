@@ -10,7 +10,7 @@ import {
   type GameStatus,
 } from '../../shared/storage';
 
-const GAME_ID = 'pips';
+const GAME_ID = 'pands';
 const MAX_GUESSES = 6;
 const HAND_SIZE = 3;
 
@@ -162,7 +162,7 @@ function evalHand(guess: number[], target: number[]): HandEval {
   };
 }
 
-interface SavedPips {
+interface SavedPands {
   dateKey?: string;
   target: number[];
   guesses: number[][];
@@ -171,13 +171,13 @@ interface SavedPips {
 
 const style = document.createElement('style');
 style.textContent = `
-  .pips-history {
+  .pands-history {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin-bottom: 16px;
   }
-  .pips-row {
+  .pands-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -188,7 +188,7 @@ style.textContent = `
     background: var(--bg-surface);
     flex-wrap: wrap;
   }
-  .pips-row.empty {
+  .pands-row.empty {
     height: 52px;
     background: transparent;
     border-style: dashed;
@@ -220,7 +220,7 @@ style.textContent = `
     border-color: var(--clue-correct);
     color: #fff;
   }
-  .pips-clues {
+  .pands-clues {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -285,7 +285,7 @@ function loadState(nextMode: GameMode): void {
   selected = [];
   if (mode === 'daily') {
     const dailyTarget = [...ALL_HANDS[getDailyIndex(GAME_ID, dayInfo.dayNumber, ALL_HANDS.length)]];
-    const saved = loadJson<SavedPips>(dailyBoardKey(GAME_ID));
+    const saved = loadJson<SavedPands>(dailyBoardKey(GAME_ID));
     if (saved && saved.dateKey === dayInfo.dateKey && Array.isArray(saved.guesses)) {
       target = dailyTarget;
       guesses = saved.guesses.slice(0, MAX_GUESSES);
@@ -296,7 +296,7 @@ function loadState(nextMode: GameMode): void {
       status = 'playing';
     }
   } else {
-    const saved = loadJson<SavedPips>(unlimitedBoardKey(GAME_ID));
+    const saved = loadJson<SavedPands>(unlimitedBoardKey(GAME_ID));
     if (saved && Array.isArray(saved.target) && Array.isArray(saved.guesses)) {
       target = saved.target;
       guesses = saved.guesses.slice(0, MAX_GUESSES);
@@ -310,7 +310,7 @@ function loadState(nextMode: GameMode): void {
 }
 
 function persist(): void {
-  saveJson<SavedPips>(
+  saveJson<SavedPands>(
     mode === 'daily' ? dailyBoardKey(GAME_ID) : unlimitedBoardKey(GAME_ID),
     {
       dateKey: mode === 'daily' ? dayInfo.dateKey : undefined,
@@ -323,7 +323,7 @@ function persist(): void {
 
 const shell = mountGameShell({
   id: GAME_ID,
-  title: 'Pips',
+  title: 'Pands',
   maxGuesses: MAX_GUESSES,
   wide: true,
   answerSpaceNote: 'Answer space: 4,960 unordered 3-card hands from a 32-card 7–A deck, C(32, 3).',
@@ -362,8 +362,8 @@ const shell = mountGameShell({
     const score = status === 'won' ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
     const header =
       mode === 'daily'
-        ? `Pips #${dayInfo.dayNumber} ${score}`
-        : `Pips (Practice) ${score}`;
+        ? `Pands #${dayInfo.dayNumber} ${score}`
+        : `Pands (Practice) ${score}`;
     const rows = guesses.map((g) => {
       const ev = evalHand(g, target);
       const cat = ev.sameCategory ? '🟩' : '⬛';
@@ -377,7 +377,7 @@ const shell = mountGameShell({
               : '= Same';
       return `R${ev.rightRank}/3 S${ev.rightSuit}/3 ${cat} ${out}`;
     });
-    return `${header}\n\n${rows.join('\n')}\n\ngames.davidrayfu.com/pips`;
+    return `${header}\n\n${rows.join('\n')}\n\ngames.davidrayfu.com/pands`;
   },
 });
 
@@ -452,7 +452,7 @@ function render(): void {
   );
 
   const historyHtml = Array.from({ length: MAX_GUESSES }, (_, i) => {
-    if (i >= guesses.length) return `<div class="pips-row empty"></div>`;
+    if (i >= guesses.length) return `<div class="pands-row empty"></div>`;
     const g = guesses[i];
     const ev = evalHand(g, target);
     const isWin = ev.outcome === 'exact';
@@ -466,9 +466,9 @@ function render(): void {
     const suitTone = ev.rightSuit === 3 ? 'correct' : ev.rightSuit > 0 ? 'present' : 'absent';
     const out = outcomeBadge(ev.outcome);
     return `
-      <div class="pips-row">
+      <div class="pands-row">
         <div class="hand-cards">${cardsHtml}</div>
-        <div class="pips-clues">
+        <div class="pands-clues">
           <span class="clue-badge ${rankTone}" title="Matching card ranks">Ranks ${ev.rightRank}/3</span>
           <span class="clue-badge ${suitTone}" title="Matching card suits">Suits ${ev.rightSuit}/3</span>
           <span class="clue-badge ${ev.sameCategory ? 'correct' : 'absent'}" title="Poker hand category match">${ev.guessCategory} ${ev.sameCategory ? '✓' : '✕'}</span>
@@ -497,7 +497,7 @@ function render(): void {
 
   shell.contentEl.innerHTML = `
     <p class="game-subtitle">Pick 3 cards to play a showdown against the hidden hand. Use rank/suit counts, category match, and win/lose/tie feedback to narrow it down.</p>
-    <div class="pips-history">${historyHtml}</div>
+    <div class="pands-history">${historyHtml}</div>
     ${
       status === 'playing'
         ? `<div class="deck-picker">
