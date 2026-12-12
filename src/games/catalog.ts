@@ -212,12 +212,12 @@ const PIPS_SVG = `
     <text x="68" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="15" font-weight="700" fill="hsl(354, 66%, 50%)">K♥</text>
     <text x="116" y="38" text-anchor="middle" font-family="var(--font-mono)" font-size="15" font-weight="700" fill="hsl(354, 66%, 50%)">9♦</text>
   </g>
-  <rect x="22" y="82" width="42" height="20" rx="4" class="wt-correct" />
-  <rect x="69" y="82" width="42" height="20" rx="4" class="wt-present" />
-  <rect x="116" y="82" width="42" height="20" rx="4" class="wt-absent" />
-  <text x="43" y="96" class="wt-letter-fill" font-size="10">★ 1</text>
-  <text x="90" y="96" class="wt-letter-fill" font-size="10">◆ 1</text>
-  <text x="137" y="96" class="wt-letter-fill" font-size="10">Σ ▲</text>
+  <rect x="16" y="82" width="46" height="20" rx="4" class="wt-present" />
+  <rect x="67" y="82" width="46" height="20" rx="4" class="wt-correct" />
+  <rect x="118" y="82" width="46" height="20" rx="4" fill="hsl(18, 66%, 48%)" />
+  <text x="39" y="96" class="wt-letter-fill" font-size="9.5">R 2/3</text>
+  <text x="90" y="96" class="wt-letter-fill" font-size="9.5">S 3/3</text>
+  <text x="141" y="96" class="wt-letter-fill" font-size="9.5">WIN ▲</text>
 </svg>
 `;
 
@@ -292,8 +292,8 @@ export const GAMES_CATALOG: GameEntry[] = [
     category: 'logic',
     categoryLabel: 'Cards',
     description:
-      'Deduce the hidden 3-card hand from a 32-card 7–A deck using exact/rank matches, suit overlap, value sum, and poker type.',
-    meta: ['4,960 hands', '7–A Deck', 'Hand Logic'],
+      'Play a 3-card poker showdown against the hidden hand using rank/suit counts, category match, and win/lose/tie clues.',
+    meta: ['4,960 hands', '7–A Deck', 'Poker Showdown'],
     thumbnailSvg: PIPS_SVG,
     getStatus: () => readLiveDailyStatus('pips', 6),
   },

@@ -55,80 +55,114 @@ function cardLabel(id: number): string {
   return `${RANKS[cardRank(id)].label}${SUITS[cardSuit(id)].sym}`;
 }
 
-function handValueSum(hand: number[]): number {
-  return hand.reduce((acc, id) => acc + RANKS[cardRank(id)].val, 0);
+interface HandRankScore {
+  tier: number;
+  category: string;
+  key: [number, number, number, number];
 }
 
-function handType(hand: number[]): string {
-  const ranks = hand.map(cardRank).sort((a, b) => a - b);
+/**
+ * Evaluates a 3-card hand in the 32-card 7–A deck.
+ * Hierarchy (matches both standard poker intuition and exact deck rarity):
+ * Straight Flush (5) > Three of a Kind (4) > Flush (3) > Straight (2) > Pair (1) > High Card (0)
+ */
+function scoreHand(hand: number[]): HandRankScore {
+  const ranksAsc = hand.map(cardRank).sort((a, b) => a - b);
+  const ranksDesc = [...ranksAsc].reverse();
   const suits = hand.map(cardSuit);
   const flush = suits[0] === suits[1] && suits[1] === suits[2];
-  const straight = ranks[1] === ranks[0] + 1 && ranks[2] === ranks[1] + 1;
-  if (flush && straight) return 'Straight Flush';
-  if (ranks[0] === ranks[2]) return 'Three of a Kind';
-  if (straight) return 'Straight';
-  if (flush) return 'Flush';
-  if (ranks[0] === ranks[1] || ranks[1] === ranks[2]) return 'Pair';
-  return 'High Card';
+  const straight = ranksAsc[1] === ranksAsc[0] + 1 && ranksAsc[2] === ranksAsc[1] + 1;
+
+  if (flush && straight) {
+    return { tier: 5, category: 'Straight Flush', key: [5, ranksAsc[2], 0, 0] };
+  }
+  if (ranksAsc[0] === ranksAsc[2]) {
+    return { tier: 4, category: 'Three of a Kind', key: [4, ranksAsc[0], 0, 0] };
+  }
+  if (flush) {
+    return { tier: 3, category: 'Flush', key: [3, ranksDesc[0], ranksDesc[1], ranksDesc[2]] };
+  }
+  if (straight) {
+    return { tier: 2, category: 'Straight', key: [2, ranksAsc[2], 0, 0] };
+  }
+  if (ranksAsc[0] === ranksAsc[1]) {
+    return { tier: 1, category: 'Pair', key: [1, ranksAsc[0], ranksAsc[2], 0] };
+  }
+  if (ranksAsc[1] === ranksAsc[2]) {
+    return { tier: 1, category: 'Pair', key: [1, ranksAsc[1], ranksAsc[0], 0] };
+  }
+  return { tier: 0, category: 'High Card', key: [0, ranksDesc[0], ranksDesc[1], ranksDesc[2]] };
 }
 
+function compareHands(guess: number[], target: number[]): -1 | 0 | 1 {
+  const g = scoreHand(guess).key;
+  const t = scoreHand(target).key;
+  for (let i = 0; i < g.length; i++) {
+    if (g[i] > t[i]) return 1;
+    if (g[i] < t[i]) return -1;
+  }
+  return 0;
+}
+
+type HandOutcome = 'exact' | 'winning' | 'losing' | 'same';
+
 interface HandEval {
-  exact: number;
-  rankOnly: number;
-  suitOverlap: number;
-  sumDir: '=' | '▲' | '▼';
-  sameType: boolean;
-  guessType: string;
-  guessSum: number;
+  rightRank: number; // 0..3 multiset overlap of ranks
+  rightSuit: number; // 0..3 multiset overlap of suits
+  sameCategory: boolean;
+  guessCategory: string;
+  outcome: HandOutcome;
 }
 
 function evalHand(guess: number[], target: number[]): HandEval {
-  const tSet = new Set(target);
-  const exact = guess.filter((c) => tSet.has(c)).length;
-
-  // Remaining rank multiset overlap (excluding exact cards)
-  const tRemRanks: Record<number, number> = {};
-  for (const c of target) {
-    if (!guess.includes(c)) tRemRanks[cardRank(c)] = (tRemRanks[cardRank(c)] ?? 0) + 1;
-  }
-  let rankOnly = 0;
+  // Full rank multiset overlap (0..3)
+  const tRanks: Record<number, number> = {};
+  for (const c of target) tRanks[cardRank(c)] = (tRanks[cardRank(c)] ?? 0) + 1;
+  let rightRank = 0;
   for (const c of guess) {
-    if (tSet.has(c)) continue;
     const r = cardRank(c);
-    if ((tRemRanks[r] ?? 0) > 0) {
-      rankOnly++;
-      tRemRanks[r]--;
+    if ((tRanks[r] ?? 0) > 0) {
+      rightRank++;
+      tRanks[r]--;
     }
   }
 
-  // Suit multiset overlap across full 3-card hand
+  // Full suit multiset overlap (0..3)
   const tSuits: Record<number, number> = {};
   for (const c of target) tSuits[cardSuit(c)] = (tSuits[cardSuit(c)] ?? 0) + 1;
-  let suitOverlap = 0;
+  let rightSuit = 0;
   for (const c of guess) {
     const s = cardSuit(c);
     if ((tSuits[s] ?? 0) > 0) {
-      suitOverlap++;
+      rightSuit++;
       tSuits[s]--;
     }
   }
 
-  const gs = handValueSum(guess);
-  const ts = handValueSum(target);
-  const gType = handType(guess);
-  const tType = handType(target);
+  const gScore = scoreHand(guess);
+  const tScore = scoreHand(target);
+  const isExact =
+    guess.length === target.length &&
+    [...guess].sort((a, b) => a - b).every((c, i) => c === [...target].sort((a, b) => a - b)[i]);
+
+  let outcome: HandOutcome;
+  if (isExact) {
+    outcome = 'exact';
+  } else {
+    const cmp = compareHands(guess, target);
+    outcome = cmp > 0 ? 'winning' : cmp < 0 ? 'losing' : 'same';
+  }
+
   return {
-    exact,
-    rankOnly,
-    suitOverlap,
-    sumDir: gs === ts ? '=' : ts > gs ? '▲' : '▼',
-    sameType: gType === tType,
-    guessType: gType,
-    guessSum: gs,
+    rightRank,
+    rightSuit,
+    sameCategory: gScore.category === tScore.category,
+    guessCategory: gScore.category,
+    outcome,
   };
 }
 
-interface SavedDeckle {
+interface SavedPips {
   dateKey?: string;
   target: number[];
   guesses: number[][];
@@ -137,13 +171,13 @@ interface SavedDeckle {
 
 const style = document.createElement('style');
 style.textContent = `
-  .deckle-history {
+  .pips-history {
     display: flex;
     flex-direction: column;
     gap: 8px;
     margin-bottom: 16px;
   }
-  .deckle-row {
+  .pips-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -154,7 +188,7 @@ style.textContent = `
     background: var(--bg-surface);
     flex-wrap: wrap;
   }
-  .deckle-row.empty {
+  .pips-row.empty {
     height: 52px;
     background: transparent;
     border-style: dashed;
@@ -186,7 +220,7 @@ style.textContent = `
     border-color: var(--clue-correct);
     color: #fff;
   }
-  .deckle-clues {
+  .pips-clues {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -251,7 +285,7 @@ function loadState(nextMode: GameMode): void {
   selected = [];
   if (mode === 'daily') {
     const dailyTarget = [...ALL_HANDS[getDailyIndex(GAME_ID, dayInfo.dayNumber, ALL_HANDS.length)]];
-    const saved = loadJson<SavedDeckle>(dailyBoardKey(GAME_ID));
+    const saved = loadJson<SavedPips>(dailyBoardKey(GAME_ID));
     if (saved && saved.dateKey === dayInfo.dateKey && Array.isArray(saved.guesses)) {
       target = dailyTarget;
       guesses = saved.guesses.slice(0, MAX_GUESSES);
@@ -262,7 +296,7 @@ function loadState(nextMode: GameMode): void {
       status = 'playing';
     }
   } else {
-    const saved = loadJson<SavedDeckle>(unlimitedBoardKey(GAME_ID));
+    const saved = loadJson<SavedPips>(unlimitedBoardKey(GAME_ID));
     if (saved && Array.isArray(saved.target) && Array.isArray(saved.guesses)) {
       target = saved.target;
       guesses = saved.guesses.slice(0, MAX_GUESSES);
@@ -276,7 +310,7 @@ function loadState(nextMode: GameMode): void {
 }
 
 function persist(): void {
-  saveJson<SavedDeckle>(
+  saveJson<SavedPips>(
     mode === 'daily' ? dailyBoardKey(GAME_ID) : unlimitedBoardKey(GAME_ID),
     {
       dateKey: mode === 'daily' ? dayInfo.dateKey : undefined,
@@ -294,14 +328,14 @@ const shell = mountGameShell({
   wide: true,
   answerSpaceNote: 'Answer space: 4,960 unordered 3-card hands from a 32-card 7–A deck, C(32, 3).',
   helpHtml: `
-    <p class="help-copy">Deduce the hidden <strong>3-card hand</strong> (order doesn’t matter) from the 32-card 7–A deck in six tries.</p>
+    <p class="help-copy">Deduce the secret <strong>3-card poker hand</strong> (order doesn’t matter) from the 32-card 7–A deck in six tries.</p>
     <ul class="help-list">
-      <li><span class="clue-badge correct">★ Exact</span> — exact card match (rank + suit).</li>
-      <li><span class="clue-badge present">◆ Rank</span> — right rank in a different suit.</li>
-      <li><span class="clue-badge">Suits N/3</span> — how many suit slots overlap with the target hand.</li>
-      <li><span class="clue-badge">Σ ▲/▼/=</span> — total card value (7=7 … 10=10, J=11, Q=12, K=13, A=14).</li>
-      <li><strong>Type</strong> — green if your hand’s poker category (Pair, Flush, Straight, High Card, etc.) matches!</li>
+      <li><strong>Ranks x/3</strong> — how many of your 3 ranks appear in the secret hand.</li>
+      <li><strong>Suits x/3</strong> — how many of your 3 suits appear in the secret hand.</li>
+      <li><strong>Category ✓/✕</strong> — whether your hand has the same poker category as the secret hand.</li>
+      <li><strong>Winning / Losing / Same</strong> — tells whether your hand beats, loses to, or ties the secret hand in a showdown!</li>
     </ul>
+    <p class="help-copy">Hand order (strongest to weakest): <strong>Straight Flush &gt; Three of a Kind &gt; Flush &gt; Straight &gt; Pair &gt; High Card</strong>.</p>
   `,
   onModeChange(next) {
     if (next === mode) return;
@@ -322,7 +356,7 @@ const shell = mountGameShell({
     mode,
     status,
     tries: guesses.length,
-    answerLabel: target.map(cardLabel).join(' '),
+    answerLabel: `${target.map(cardLabel).join(' ')} (${scoreHand(target).category})`,
   }),
   getShareText() {
     const score = status === 'won' ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
@@ -332,9 +366,16 @@ const shell = mountGameShell({
         : `Pips (Practice) ${score}`;
     const rows = guesses.map((g) => {
       const ev = evalHand(g, target);
-      const cards = '🟩'.repeat(ev.exact) + '🟨'.repeat(ev.rankOnly) + '⬛'.repeat(Math.max(0, 3 - ev.exact - ev.rankOnly));
-      const sum = ev.sumDir === '=' ? '🟰' : ev.sumDir === '▲' ? '⬆️' : '⬇️';
-      return `${cards} Σ${sum} ${ev.sameType ? '🃏' : '·'}`;
+      const cat = ev.sameCategory ? '🟩' : '⬛';
+      const out =
+        ev.outcome === 'exact'
+          ? '🏆 Exact'
+          : ev.outcome === 'winning'
+            ? '▲ Win'
+            : ev.outcome === 'losing'
+              ? '▼ Lose'
+              : '= Same';
+      return `R${ev.rightRank}/3 S${ev.rightSuit}/3 ${cat} ${out}`;
     });
     return `${header}\n\n${rows.join('\n')}\n\ngames.davidrayfu.com/pips`;
   },
@@ -381,7 +422,7 @@ function submitHand(): void {
   render();
 
   if (won) {
-    shell.showToast('Royal deduction!', 2200);
+    shell.showToast('Showdown solved!', 2200);
     if (mode === 'daily') window.setTimeout(() => shell.openStats(), 900);
   } else if (lost) {
     shell.showToast(`Hand: ${target.map(cardLabel).join(' ')}`, 2800);
@@ -389,29 +430,49 @@ function submitHand(): void {
   }
 }
 
+function outcomeBadge(outcome: HandOutcome): { text: string; tone: string; title: string } {
+  switch (outcome) {
+    case 'exact':
+      return { text: 'Exact Hand ✓', tone: 'correct', title: 'Exact 3-card match!' };
+    case 'same':
+      return { text: 'Same Hand =', tone: 'present', title: 'Tie — same poker strength (same ranks, different suits)' };
+    case 'winning':
+      return { text: 'Winning ▲', tone: 'warm', title: 'Your guess beats the secret hand (secret is weaker)' };
+    case 'losing':
+      return { text: 'Losing ▼', tone: 'cool', title: 'Your guess loses to the secret hand (secret is stronger)' };
+  }
+}
+
 function render(): void {
-  shell.updateHeader(mode, status, guesses.length, target.map(cardLabel).join(' '));
+  shell.updateHeader(
+    mode,
+    status,
+    guesses.length,
+    `${target.map(cardLabel).join(' ')} (${scoreHand(target).category})`
+  );
 
   const historyHtml = Array.from({ length: MAX_GUESSES }, (_, i) => {
-    if (i >= guesses.length) return `<div class="deckle-row empty"></div>`;
+    if (i >= guesses.length) return `<div class="pips-row empty"></div>`;
     const g = guesses[i];
     const ev = evalHand(g, target);
-    const isWin = ev.exact === HAND_SIZE;
+    const isWin = ev.outcome === 'exact';
     const cardsHtml = g
       .map((id) => {
         const isRed = SUITS[cardSuit(id)].red;
         return `<span class="playing-card${isWin ? ' win' : isRed ? ' red' : ''}">${cardLabel(id)}</span>`;
       })
       .join('');
+    const rankTone = ev.rightRank === 3 ? 'correct' : ev.rightRank > 0 ? 'present' : 'absent';
+    const suitTone = ev.rightSuit === 3 ? 'correct' : ev.rightSuit > 0 ? 'present' : 'absent';
+    const out = outcomeBadge(ev.outcome);
     return `
-      <div class="deckle-row">
+      <div class="pips-row">
         <div class="hand-cards">${cardsHtml}</div>
-        <div class="deckle-clues">
-          <span class="clue-badge ${ev.exact > 0 ? 'correct' : 'absent'}" title="Exact cards">★ ${ev.exact}</span>
-          <span class="clue-badge ${ev.rankOnly > 0 ? 'present' : 'absent'}" title="Right rank, other suit">◆ ${ev.rankOnly}</span>
-          <span class="clue-badge ${ev.suitOverlap === 3 ? 'correct' : ''}" title="Suit overlap">Suits ${ev.suitOverlap}/3</span>
-          <span class="clue-badge ${ev.sumDir === '=' ? 'correct' : ''}" title="Target value sum vs ${ev.guessSum}">Σ${ev.guessSum} ${ev.sumDir}</span>
-          <span class="clue-badge ${ev.sameType ? 'correct' : ''}" title="Hand category match">${ev.guessType} ${ev.sameType ? '✓' : '✕'}</span>
+        <div class="pips-clues">
+          <span class="clue-badge ${rankTone}" title="Matching card ranks">Ranks ${ev.rightRank}/3</span>
+          <span class="clue-badge ${suitTone}" title="Matching card suits">Suits ${ev.rightSuit}/3</span>
+          <span class="clue-badge ${ev.sameCategory ? 'correct' : 'absent'}" title="Poker hand category match">${ev.guessCategory} ${ev.sameCategory ? '✓' : '✕'}</span>
+          <span class="clue-badge ${out.tone}" title="${out.title}">${out.text}</span>
         </div>
       </div>
     `;
@@ -428,13 +489,15 @@ function render(): void {
   }).join('');
 
   const selectedLabel =
-    selected.length > 0
-      ? `${selected.map(cardLabel).join(' · ')} (${handType(selected)}, Σ${handValueSum(selected)})`
-      : 'Pick 3 cards from the 7–A deck';
+    selected.length === HAND_SIZE
+      ? `${selected.map(cardLabel).join(' · ')} (${scoreHand(selected).category})`
+      : selected.length > 0
+        ? `${selected.map(cardLabel).join(' · ')} (${selected.length}/3)`
+        : 'Pick 3 cards from the 7–A deck';
 
   shell.contentEl.innerHTML = `
-    <p class="game-subtitle">Pick 3 cards (order doesn’t matter) to deduce the hidden hand from exact cards, ranks, suits, value sum, and poker type.</p>
-    <div class="deckle-history">${historyHtml}</div>
+    <p class="game-subtitle">Pick 3 cards to play a showdown against the hidden hand. Use rank/suit counts, category match, and win/lose/tie feedback to narrow it down.</p>
+    <div class="pips-history">${historyHtml}</div>
     ${
       status === 'playing'
         ? `<div class="deck-picker">
