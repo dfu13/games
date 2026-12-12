@@ -19,12 +19,27 @@ export interface ShellConfig {
     tries: number;
     answerLabel: string;
   };
+  renderCustomStats?: (els: {
+    statPlayed: HTMLElement;
+    statWinPct: HTMLElement;
+    statStreak: HTMLElement;
+    statMaxStreak: HTMLElement;
+    distChart: HTMLElement;
+    labels: NodeListOf<HTMLElement>;
+    distTitle: HTMLElement;
+  }) => void;
 }
 
 export interface GameShell {
   contentEl: HTMLElement;
   showToast: (message: string, durationMs?: number) => void;
-  updateHeader: (mode: GameMode, status: GameStatus, tries: number, answerLabel: string) => void;
+  updateHeader: (
+    mode: GameMode,
+    status: GameStatus,
+    tries: number,
+    answerLabel: string,
+    customBannerHtml?: string
+  ) => void;
   openStats: () => void;
   isModalOpen: () => boolean;
 }
@@ -197,32 +212,44 @@ export function mountGameShell(config: ShellConfig): GameShell {
   }
 
   function renderStats(): void {
-    const stats = loadGameStats(config.id, config.maxGuesses);
     const summary = config.getCurrentSummary();
-    const winPct = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
-    statPlayed.textContent = String(stats.played);
-    statWinPct.textContent = String(winPct);
-    statStreak.textContent = String(stats.currentStreak);
-    statMaxStreak.textContent = String(stats.maxStreak);
+    if (config.renderCustomStats) {
+      config.renderCustomStats({
+        statPlayed,
+        statWinPct,
+        statStreak,
+        statMaxStreak,
+        distChart,
+        labels: statsModal.querySelectorAll<HTMLElement>('.stat-label'),
+        distTitle: statsModal.querySelector('.dist-title') as HTMLElement,
+      });
+    } else {
+      const stats = loadGameStats(config.id, config.maxGuesses);
+      const winPct = stats.played > 0 ? Math.round((stats.won / stats.played) * 100) : 0;
+      statPlayed.textContent = String(stats.played);
+      statWinPct.textContent = String(winPct);
+      statStreak.textContent = String(stats.currentStreak);
+      statMaxStreak.textContent = String(stats.maxStreak);
 
-    const maxCount = Math.max(1, ...stats.distribution);
-    const highlightIdx =
-      summary.mode === 'daily' && summary.status === 'won' ? summary.tries - 1 : -1;
+      const maxCount = Math.max(1, ...stats.distribution);
+      const highlightIdx =
+        summary.mode === 'daily' && summary.status === 'won' ? summary.tries - 1 : -1;
 
-    distChart.innerHTML = stats.distribution
-      .map((count, i) => {
-        const pct = Math.max(8, Math.round((count / maxCount) * 100));
-        const hl = i === highlightIdx ? ' highlight' : '';
-        return `
-          <div class="dist-row">
-            <span class="dist-num">${i + 1}</span>
-            <div class="dist-bar-wrap">
-              <div class="dist-bar${hl}" style="width: ${count > 0 ? pct : 8}%">${count}</div>
+      distChart.innerHTML = stats.distribution
+        .map((count, i) => {
+          const pct = Math.max(8, Math.round((count / maxCount) * 100));
+          const hl = i === highlightIdx ? ' highlight' : '';
+          return `
+            <div class="dist-row">
+              <span class="dist-num">${i + 1}</span>
+              <div class="dist-bar-wrap">
+                <div class="dist-bar${hl}" style="width: ${count > 0 ? pct : 8}%">${count}</div>
+              </div>
             </div>
-          </div>
-        `;
-      })
-      .join('');
+          `;
+        })
+        .join('');
+    }
 
     btnShareModal.hidden = summary.status === 'playing';
     btnNextPracticeModal.hidden =
@@ -288,7 +315,7 @@ export function mountGameShell(config: ShellConfig): GameShell {
     showToast,
     openStats,
     isModalOpen: () => !helpModal.hidden || !statsModal.hidden,
-    updateHeader(mode, status, tries, answerLabel) {
+    updateHeader(mode, status, tries, answerLabel, customBannerHtml) {
       btnModeDaily.classList.toggle('active', mode === 'daily');
       btnModeUnlimited.classList.toggle('active', mode === 'unlimited');
       puzzleBadge.textContent = mode === 'daily' ? `Daily #${dayNumber}` : 'Practice';
@@ -298,9 +325,10 @@ export function mountGameShell(config: ShellConfig): GameShell {
       } else {
         postgameBanner.hidden = false;
         postgameAnswer.innerHTML =
-          status === 'won'
+          customBannerHtml ??
+          (status === 'won'
             ? `Solved in <strong>${tries}/${config.maxGuesses}</strong> · Answer: <strong>${answerLabel}</strong>`
-            : `Out of tries · Answer: <strong>${answerLabel}</strong>`;
+            : `Out of tries · Answer: <strong>${answerLabel}</strong>`);
         btnNewWordInline.hidden = mode !== 'unlimited';
       }
     },

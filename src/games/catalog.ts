@@ -1,4 +1,10 @@
-import { readLiveDailyStatus } from '../shared/storage';
+import { getDailyInfo } from '../shared/daily';
+import {
+  dailyBoardKey,
+  loadJson,
+  readLiveDailyStatus,
+  statsKey,
+} from '../shared/storage';
 
 export type GameCategory = 'word' | 'logic' | 'puzzle' | 'arcade';
 
@@ -18,6 +24,46 @@ export interface GameEntry {
   meta: string[];
   thumbnailSvg: string;
   getStatus?: () => GameLiveStatus | null;
+}
+
+function readGradieLiveStatus(): GameLiveStatus {
+  const { dayNumber, dateKey } = getDailyInfo();
+  const st = loadJson<{ currentStreak?: number }>(statsKey('gradie'));
+  const streak = typeof st?.currentStreak === 'number' ? st.currentStreak : 0;
+  const saved = loadJson<{
+    dateKey?: string;
+    results?: { score: number }[];
+    status?: 'playing' | 'won' | 'lost';
+    totalScore?: number;
+  }>(dailyBoardKey('gradie'));
+
+  if (saved && saved.dateKey === dateKey) {
+    const done = Array.isArray(saved.results) ? saved.results.length : 0;
+    if (saved.status === 'won' || done >= 5) {
+      const score =
+        typeof saved.totalScore === 'number'
+          ? saved.totalScore
+          : (saved.results ?? []).reduce((s, r) => s + (r.score || 0), 0);
+      return {
+        label: `Daily #${dayNumber} · ${score}/500`,
+        tone: 'won',
+        streak,
+      };
+    }
+    if (done > 0) {
+      return {
+        label: `Daily #${dayNumber} · Round ${done}/5`,
+        tone: 'progress',
+        streak,
+      };
+    }
+  }
+
+  return {
+    label: `Daily #${dayNumber} ready`,
+    tone: 'ready',
+    streak,
+  };
 }
 
 const WORDLE_SVG = `
@@ -61,22 +107,26 @@ const WORDLE_SVG = `
 </svg>
 `;
 
-const CHROMLE_SVG = `
+const GRADIE_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
-  <rect x="16" y="12" width="66" height="54" rx="7" fill="#c7633b" />
-  <rect x="98" y="12" width="66" height="54" rx="7" fill="#b85936" stroke="var(--border-strong)" stroke-width="1" />
-  <text x="49" y="44" class="wt-letter-fill" font-size="11">TARGET</text>
-  <text x="131" y="44" class="wt-letter-fill" font-size="11">#B53</text>
-  <rect x="16" y="76" width="46" height="22" rx="4.5" class="wt-present" />
-  <rect x="67" y="76" width="46" height="22" rx="4.5" class="wt-correct" />
-  <rect x="118" y="76" width="46" height="22" rx="4.5" class="wt-correct" />
-  <text x="39" y="91" class="wt-letter-fill" font-size="10.5">R ↑</text>
-  <text x="90" y="91" class="wt-letter-fill" font-size="10.5">G ✓</text>
-  <text x="141" y="91" class="wt-letter-fill" font-size="10.5">B ✓</text>
+  <rect x="14" y="12" width="152" height="46" rx="8" fill="#c7633b" />
+  <rect x="26" y="64" width="128" height="5" rx="2.5" fill="var(--border-subtle)" />
+  <rect x="26" y="64" width="84" height="5" rx="2.5" fill="var(--accent)" />
+  <text x="90" y="39" class="wt-letter-fill" font-size="12">5.0s · MEMORIZE</text>
+  <rect x="14"  y="78" width="27" height="22" rx="4" class="wt-correct" />
+  <rect x="45"  y="78" width="27" height="22" rx="4" class="wt-correct" />
+  <rect x="76"  y="78" width="27" height="22" rx="4" class="wt-present" />
+  <rect x="107" y="78" width="27" height="22" rx="4" class="wt-correct" />
+  <rect x="138" y="78" width="28" height="22" rx="4" class="wt-correct" />
+  <text x="27.5" y="93" class="wt-letter-fill" font-size="10">96</text>
+  <text x="58.5" y="93" class="wt-letter-fill" font-size="10">92</text>
+  <text x="89.5" y="93" class="wt-letter-fill" font-size="10">88</text>
+  <text x="120.5" y="93" class="wt-letter-fill" font-size="10">95</text>
+  <text x="152" y="93" class="wt-letter-fill" font-size="10">94</text>
 </svg>
 `;
 
-const SUMLOCK_SVG = `
+const SUMI_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(14, 18)">
     <rect x="0" y="0" width="32" height="36" rx="5" fill="var(--bg-paper)" stroke="var(--border-strong)" stroke-width="1.3" />
@@ -97,7 +147,7 @@ const SUMLOCK_SVG = `
 </svg>
 `;
 
-const EQUATE_SVG = `
+const ADDIE_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(8, 22)">
     <rect x="0"   y="0" width="21" height="24" rx="4" class="wt-correct" />
@@ -134,7 +184,7 @@ const EQUATE_SVG = `
 </svg>
 `;
 
-const CHORDLE_SVG = `
+const PLINK_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <line x1="16" y1="24" x2="164" y2="24" stroke="var(--border-strong)" stroke-width="1" />
   <line x1="16" y1="36" x2="164" y2="36" stroke="var(--border-strong)" stroke-width="1" />
@@ -157,7 +207,7 @@ const CHORDLE_SVG = `
 </svg>
 `;
 
-const FACTORLE_SVG = `
+const DIVVY_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(18, 18)">
     <rect x="0" y="0" width="32" height="36" rx="5" class="wt-absent" />
@@ -176,7 +226,7 @@ const FACTORLE_SVG = `
 </svg>
 `;
 
-const SHIFTLE_SVG = `
+const SCOOT_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(15, 22)">
     <rect x="0"   y="0" width="26" height="36" rx="5" fill="hsl(18, 66%, 48%)" />
@@ -199,7 +249,7 @@ const SHIFTLE_SVG = `
 </svg>
 `;
 
-const RADARLE_SVG = `
+const BLIP_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <rect x="28" y="8" width="124" height="96" rx="6" fill="var(--bg-paper)" stroke="var(--border-strong)" stroke-width="1" />
   <line x1="69" y1="8" x2="69" y2="104" stroke="var(--border-subtle)" stroke-width="0.8" />
@@ -214,7 +264,7 @@ const RADARLE_SVG = `
 </svg>
 `;
 
-const CHRONLE_SVG = `
+const DAYZIE_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <rect x="20" y="14" width="140" height="84" rx="7" fill="var(--bg-paper)" stroke="var(--border-strong)" stroke-width="1.2" />
   <rect x="20" y="14" width="140" height="22" rx="7" fill="var(--accent)" />
@@ -229,7 +279,7 @@ const CHRONLE_SVG = `
 </svg>
 `;
 
-const BITGRID_SVG = `
+const BITTY_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(34, 12)">
     <rect x="0"  y="0"  width="20" height="20" rx="3.5" fill="var(--accent)" />
@@ -265,7 +315,7 @@ const BITGRID_SVG = `
 </svg>
 `;
 
-const DECKLE_SVG = `
+const PIPS_SVG = `
 <svg viewBox="0 0 180 112" width="180" height="112" aria-hidden="true" class="game-thumb-svg">
   <g transform="translate(22, 16)">
     <rect x="0" y="4" width="40" height="56" rx="5" fill="var(--bg-paper)" stroke="var(--border-strong)" stroke-width="1.3" />
@@ -301,123 +351,123 @@ export const GAMES_CATALOG: GameEntry[] = [
     getStatus: () => readLiveDailyStatus('wordle', 6),
   },
   {
-    id: 'chromle',
-    title: 'Chromle',
-    path: '/chromle/',
+    id: 'gradie',
+    title: 'Gradie',
+    path: '/gradie/',
     category: 'puzzle',
     categoryLabel: 'Color',
     description:
-      'Mix 12-bit RGB hex channels (#000–#FFF) to match the target color swatch using per-channel direction and accuracy clues.',
-    meta: ['4,096 colors', 'RGB Hex', 'Live Swatch'],
-    thumbnailSvg: CHROMLE_SVG,
-    getStatus: () => readLiveDailyStatus('chromle', 6),
+      'Memorize each hidden color in 5 seconds, then mix it from memory in a single guess. Score up to 500 across 5 rounds.',
+    meta: ['4,096 colors', '5s Memory', '5 Rounds / 500'],
+    thumbnailSvg: GRADIE_SVG,
+    getStatus: readGradieLiveStatus,
   },
   {
-    id: 'sumlock',
-    title: 'Sumlock',
-    path: '/sumlock/',
+    id: 'sumi',
+    title: 'Sumi',
+    path: '/sumi/',
     category: 'logic',
     categoryLabel: 'Logic',
     description:
       'Crack the 4-digit vault with distinct digits using exact/misplaced counts, digit-sum bounds (Σ), and even-digit parity.',
     meta: ['5,040 codes', 'Bulls & Cows', 'Sum + Parity'],
-    thumbnailSvg: SUMLOCK_SVG,
-    getStatus: () => readLiveDailyStatus('sumlock', 6),
+    thumbnailSvg: SUMI_SVG,
+    getStatus: () => readLiveDailyStatus('sumi', 6),
   },
   {
-    id: 'equate',
-    title: 'Equate',
-    path: '/equate/',
+    id: 'addie',
+    title: 'Addie',
+    path: '/addie/',
     category: 'logic',
     categoryLabel: 'Math',
     description:
       'Deduce the hidden 7-character arithmetic equation using positional tile clues and valid math expressions.',
     meta: ['3,378 equations', '7 Characters', 'Order of Ops'],
-    thumbnailSvg: EQUATE_SVG,
-    getStatus: () => readLiveDailyStatus('equate', 6),
+    thumbnailSvg: ADDIE_SVG,
+    getStatus: () => readLiveDailyStatus('addie', 6),
   },
   {
-    id: 'chordle',
-    title: 'Chordle',
-    path: '/chordle/',
+    id: 'plink',
+    title: 'Plink',
+    path: '/plink/',
     category: 'puzzle',
     categoryLabel: 'Music',
     description:
       'Listen to the hidden 4-note melody in C Major and recreate it by ear using pitch-contour arrows and a live synth keyboard.',
     meta: ['4,088 motifs', 'Web Audio', 'Ear Training'],
-    thumbnailSvg: CHORDLE_SVG,
-    getStatus: () => readLiveDailyStatus('chordle', 6),
+    thumbnailSvg: PLINK_SVG,
+    getStatus: () => readLiveDailyStatus('plink', 6),
   },
   {
-    id: 'factorle',
-    title: 'Factorle',
-    path: '/factorle/',
+    id: 'divvy',
+    title: 'Divvy',
+    path: '/divvy/',
     category: 'logic',
     categoryLabel: 'Number Theory',
     description:
       'Find the secret 4-digit integer (1000–9999) by probing prime factors via GCD(guess, target), ▲/▼ bounds, and digit matches.',
     meta: ['9,000 integers', 'GCD Clues', 'Prime Factors'],
-    thumbnailSvg: FACTORLE_SVG,
-    getStatus: () => readLiveDailyStatus('factorle', 6),
+    thumbnailSvg: DIVVY_SVG,
+    getStatus: () => readLiveDailyStatus('divvy', 6),
   },
   {
-    id: 'shiftle',
-    title: 'Shiftle',
-    path: '/shiftle/',
+    id: 'scoot',
+    title: 'Scoot',
+    path: '/scoot/',
     category: 'word',
     categoryLabel: 'Word',
     description:
       'Triangulate a 5-letter word without yellow tiles — each column reveals alphabetical direction (←/→) and distance band.',
     meta: ['2,244 words', 'A–Z Distance', 'Triangulation'],
-    thumbnailSvg: SHIFTLE_SVG,
-    getStatus: () => readLiveDailyStatus('shiftle', 6),
+    thumbnailSvg: SCOOT_SVG,
+    getStatus: () => readLiveDailyStatus('scoot', 6),
   },
   {
-    id: 'radarle',
-    title: 'Radarle',
-    path: '/radarle/',
+    id: 'blip',
+    title: 'Blip',
+    path: '/blip/',
     category: 'puzzle',
     categoryLabel: 'Spatial',
     description:
       'Trilaterate the hidden (X, Y) coordinate on a 50×50 radar grid by intersecting rounded Euclidean distance rings.',
     meta: ['2,500 coords', '50×50 Grid', 'Trilateration'],
-    thumbnailSvg: RADARLE_SVG,
-    getStatus: () => readLiveDailyStatus('radarle', 6),
+    thumbnailSvg: BLIP_SVG,
+    getStatus: () => readLiveDailyStatus('blip', 6),
   },
   {
-    id: 'chronle',
-    title: 'Chronle',
-    path: '/chronle/',
+    id: 'dayzie',
+    title: 'Dayzie',
+    path: '/dayzie/',
     category: 'logic',
     categoryLabel: 'Calendar',
     description:
       'Pinpoint the hidden date across 2016–2025 using Year, Month, Day proximity arrows and Day-of-Week matches.',
     meta: ['3,653 dates', '2016–2025', 'Weekday Logic'],
-    thumbnailSvg: CHRONLE_SVG,
-    getStatus: () => readLiveDailyStatus('chronle', 6),
+    thumbnailSvg: DAYZIE_SVG,
+    getStatus: () => readLiveDailyStatus('dayzie', 6),
   },
   {
-    id: 'bitgrid',
-    title: 'Bitgrid',
-    path: '/bitgrid/',
+    id: 'bitty',
+    title: 'Bitty',
+    path: '/bitty/',
     category: 'logic',
     categoryLabel: 'Pattern',
     description:
       'Deduce a hidden 4×3 binary switch matrix using Nonogram-style row and column match counts — flip bits and trace the deltas.',
     meta: ['4,096 grids', '4×3 Matrix', 'Differential'],
-    thumbnailSvg: BITGRID_SVG,
-    getStatus: () => readLiveDailyStatus('bitgrid', 6),
+    thumbnailSvg: BITTY_SVG,
+    getStatus: () => readLiveDailyStatus('bitty', 6),
   },
   {
-    id: 'deckle',
-    title: 'Deckle',
-    path: '/deckle/',
+    id: 'pips',
+    title: 'Pips',
+    path: '/pips/',
     category: 'logic',
     categoryLabel: 'Cards',
     description:
       'Deduce the hidden 3-card hand from a 32-card 7–A deck using exact/rank matches, suit overlap, value sum, and poker type.',
     meta: ['4,960 hands', '7–A Deck', 'Hand Logic'],
-    thumbnailSvg: DECKLE_SVG,
-    getStatus: () => readLiveDailyStatus('deckle', 6),
+    thumbnailSvg: PIPS_SVG,
+    getStatus: () => readLiveDailyStatus('pips', 6),
   },
 ];

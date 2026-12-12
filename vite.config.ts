@@ -4,16 +4,16 @@ import { defineConfig, type Plugin } from 'vite';
 
 const GAME_SLUGS = [
   'wordle',
-  'chromle',
-  'sumlock',
-  'equate',
-  'chordle',
-  'factorle',
-  'shiftle',
-  'radarle',
-  'chronle',
-  'bitgrid',
-  'deckle',
+  'gradie',
+  'sumi',
+  'addie',
+  'plink',
+  'divvy',
+  'scoot',
+  'blip',
+  'dayzie',
+  'bitty',
+  'pips',
 ] as const;
 
 /**
